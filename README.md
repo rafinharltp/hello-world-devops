@@ -2,6 +2,8 @@
 
 Aplicação da disciplina de DevOps. A rota `/` do servidor Node.js exibe **Hello World**. O pipeline testa o servidor, executa o contêiner e publica como página estática a resposta HTML que o contêiner gerou.
 
+[Abrir o Hello World publicado](https://rafinharltp.github.io/hello-world-devops/) · [Ver execuções do workflow](https://github.com/rafinharltp/hello-world-devops/actions/workflows/ci-deploy.yml)
+
 ## Executar com Node.js
 
 Com Node.js 24, execute na pasta do projeto:
