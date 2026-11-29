@@ -1,0 +1,55 @@
+name: CI e deploy
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Testar e gerar a página
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Testar a aplicação
+        run: npm test
+      - name: Construir a imagem Docker
+        run: docker build --tag hello-world-devops:ci .
+      - name: Executar o contêiner e capturar a página
+        run: |
+          docker run --detach --name hello-world --publish 127.0.0.1:3000:3000 hello-world-devops:ci
+          trap 'docker rm --force hello-world >/dev/null' EXIT
+          mkdir -p site
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 --max-time 10 http://127.0.0.1:3000/ --output site/index.html
+          grep --fixed-strings '<h1>Hello World</h1>' site/index.html
+      - name: Guardar a página para o deploy
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    name: Publicar no GitHub Pages
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publicar a página
+        id: deploy
+        uses: actions/deploy-pages@v4
